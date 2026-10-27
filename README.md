@@ -14,9 +14,13 @@ npm install
 3. Configurer la base de données :
 
 ```bash
-npx prisma generate
-npx prisma migrate deploy
+npx prisma generate       # génère le client Prisma dans src/generated/prisma
+npx prisma migrate deploy # crée la base SQLite et applique les migrations
 ```
+
+> **Prisma 7** : le client n'est plus généré dans `node_modules` ni automatiquement après `npm install`.
+> L'étape `npx prisma generate` est donc **obligatoire** après un clone, et à relancer à chaque modification de `prisma/schema.prisma`.
+> Le fichier `.env` doit exister (même pour `generate`), car l'URL de la base est lue par `prisma.config.ts`.
 
 4. Démarrer le serveur :
 
