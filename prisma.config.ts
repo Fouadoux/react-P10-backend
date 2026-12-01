@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { defineConfig, env } from "prisma/config";
+import { defineConfig } from "prisma/config";
 
 // Prisma 7: the datasource URL and the seed command live here, not in schema.prisma
 export default defineConfig({
@@ -9,6 +9,8 @@ export default defineConfig({
     seed: "ts-node scripts/seed.ts",
   },
   datasource: {
-    url: env("DATABASE_URL"),
+    // Not env("DATABASE_URL"): env() throws when the variable is missing, and Vercel runs `prisma generate`
+    // (postinstall) before its environment variables are needed. generate never connects to the database.
+    url: process.env.DATABASE_URL ?? "file:./db.sqlite",
   },
 });
