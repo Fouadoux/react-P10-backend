@@ -16,7 +16,7 @@ import {
   isProjectOwner,
   canModifyProject,
   canDeleteProject,
-  getUserProjectRole,
+  getRoleFromLoadedProject,
 } from "../utils/permissions";
 import {
   sendSuccess,
@@ -301,16 +301,11 @@ export const getProjects = async (
       },
     });
 
-    // Ajouter le rôle de l'utilisateur pour chaque projet
-    const projectsWithRoles = await Promise.all(
-      projects.map(async (project) => {
-        const role = await getUserProjectRole(authReq.user!.id, project.id);
-        return {
-          ...project,
-          userRole: role,
-        };
-      })
-    );
+    // Ajouter le rôle de l'utilisateur pour chaque projet, déduit des membres déjà chargés (pas de requête par projet)
+    const projectsWithRoles = projects.map((project) => ({
+      ...project,
+      userRole: getRoleFromLoadedProject(authReq.user!.id, project),
+    }));
 
     sendSuccess(res, "Projets récupérés avec succès", {
       projects: projectsWithRoles,
@@ -394,7 +389,8 @@ export const getProject = async (
     }
 
     // Ajouter le rôle de l'utilisateur
-    const role = await getUserProjectRole(authReq.user.id, id);
+    // Rôle déduit du projet déjà chargé avec ses membres (pas de requête en plus)
+    const role = getRoleFromLoadedProject(authReq.user.id, project);
 
     sendSuccess(res, "Projet récupéré avec succès", {
       project: { ...project, userRole: role },

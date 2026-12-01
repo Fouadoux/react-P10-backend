@@ -178,3 +178,21 @@ export const getUserProjectRole = async (
     return null;
   }
 };
+
+/**
+ * Same rule as getUserProjectRole, but from a project already loaded with its members: no extra query.
+ * Used by the routes that already read the project (GET /projects, GET /projects/:id).
+ * @param userId - ID de l'utilisateur
+ * @param project - le projet chargé avec ownerId et members
+ * @returns ADMIN pour le propriétaire, sinon le rôle de membre, sinon null
+ */
+export const getRoleFromLoadedProject = (
+  userId: string,
+  project: { ownerId: string; members: { userId: string; role: string }[] }
+): Role | null => {
+  if (project.ownerId === userId) {
+    return Role.ADMIN;
+  }
+  const membership = project.members.find((member) => member.userId === userId);
+  return membership ? (membership.role as Role) : null;
+};

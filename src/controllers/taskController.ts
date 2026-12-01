@@ -267,22 +267,51 @@ export const getTasks = async (req: Request, res: Response): Promise<void> => {
             name: true,
           },
         },
+        // Assignees and comments are loaded with the tasks: Prisma reads each relation in one query for all
+        // the tasks (WHERE taskId IN (...)). Before, two queries were made per task (N+1), slow with a remote database.
+        assignees: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                email: true,
+                name: true,
+              },
+            },
+          },
+        },
+        comments: {
+          include: {
+            author: {
+              select: {
+                id: true,
+                email: true,
+                name: true,
+              },
+            },
+          },
+          orderBy: { createdAt: "asc" },
+        },
       },
       orderBy: [{ priority: "desc" }, { createdAt: "desc" }],
     });
 
-    // Ajouter les assignations et commentaires pour chaque tâche
-    const tasksWithAssignments = await Promise.all(
-      tasks.map(async (task) => {
-        const assignees = await getTaskAssignments(task.id);
-        const comments = await getTaskComments(task.id);
-        return {
-          ...task,
-          assignees,
-          comments,
-        };
-      })
-    );
+    // Same shape as getTaskAssignments / getTaskComments return, so the API answer does not change
+    const tasksWithAssignments = tasks.map(({ assignees, comments, ...task }) => ({
+      ...task,
+      assignees: assignees.map((assignee) => ({
+        id: assignee.id,
+        assignedAt: assignee.assignedAt,
+        user: assignee.user,
+      })),
+      comments: comments.map((comment) => ({
+        id: comment.id,
+        content: comment.content,
+        createdAt: comment.createdAt,
+        updatedAt: comment.updatedAt,
+        author: comment.author,
+      })),
+    }));
 
     sendSuccess(res, "Tâches récupérées avec succès", {
       tasks: tasksWithAssignments,
