@@ -182,5 +182,10 @@ process.on("SIGTERM", async () => {
   process.exit(0);
 });
 
-// Démarrer le serveur
-startServer();
+// Local: start the HTTP server. On Vercel (VERCEL is set by the platform) the platform runs the app itself
+// as a serverless function, from the default export below: app.listen must not be called there.
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;
